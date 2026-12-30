@@ -137,12 +137,12 @@ def crossval(
         )
     if len(stimulus) < 2:
         raise ValueError("Cross-validation requires at least two trials!")
-    trf = model.copy()
-    # if seed is not None:
-    #     random.seed(seed)
     x, y, tmin, tmax = _get_xy(stimulus, response, tmin, tmax, model.direction)
     lags = lags_idx(xp, tmin, tmax, fs)
-    cov_xx, cov_xy = covariance_matrices(x, y, lags, model.zeropad, trf.preload)
+    if model.preload:
+        cov_xx, cov_xy = covariance_matrices(x, y, lags, model.zeropad)
+    else:
+        cov_xx, cov_xy = None, None
     metric = _crossval(
         model,
         x,

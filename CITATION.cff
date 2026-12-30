@@ -9,6 +9,9 @@ authors:
 - family-names: Lalor
   given-names: Edmund C.
   orcid: "https://orcid.org/0000-0002-2498-6631"
+- family-names: Chen
+  given-names: Junhao
+  affiliation: "SIGS, Tsinghua University"
 contact:
 - family-names: Bialas
   given-names: Ole
