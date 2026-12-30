@@ -44,6 +44,87 @@ def test_crossval():
             assert len(metric) == stimulus[0].shape[-1]
 
 
+def test_crossval_no_preload(monkeypatch):
+    stim, resp, sample_fs = load_sample_data(n_segments=5)
+    stim = [s[:, :4] for s in stim]
+    resp = [r[:, :4] for r in resp]
+    tmin, tmax = 0.0, 0.2
+    reg = 100.0
+    for direction in [1, -1]:
+        for k in [-1, 2]:
+            for average in [True, False]:
+                trf_preload = TRF(direction=direction, preload=True)
+                trf_no_preload = TRF(direction=direction, preload=False)
+                metric_preload = crossval(
+                    trf_preload,
+                    stim,
+                    resp,
+                    sample_fs,
+                    tmin,
+                    tmax,
+                    reg,
+                    k=k,
+                    seed=42,
+                    average=average,
+                    verbose=False,
+                )
+                calls = []
+                orig_cov = stats.covariance_matrices
+
+                def _spy_cov(*args, **kwargs):
+                    calls.append((args, kwargs))
+                    return orig_cov(*args, **kwargs)
+
+                monkeypatch.setattr(stats, "covariance_matrices", _spy_cov)
+                metric_no_preload = crossval(
+                    trf_no_preload,
+                    stim,
+                    resp,
+                    sample_fs,
+                    tmin,
+                    tmax,
+                    reg,
+                    k=k,
+                    seed=42,
+                    average=average,
+                    verbose=False,
+                )
+                monkeypatch.setattr(stats, "covariance_matrices", orig_cov)
+
+                expected_folds = len(stim) if k == -1 else k
+                assert len(calls) == expected_folds
+                assert all(kw.get("preload") is False for _, kw in calls)
+                assert trf_no_preload.weights is None
+                np.testing.assert_almost_equal(
+                    metric_preload, metric_no_preload, decimal=10
+                )
+
+
+def test_nested_crossval_no_preload():
+    stim, resp, sample_fs = load_sample_data(n_segments=4)
+    tmin, tmax = 0.0, 0.1
+    regs = [1.0, 100.0]
+    trf_preload = TRF(preload=True)
+    trf_no_preload = TRF(preload=False)
+    metric_preload, best_preload = nested_crossval(
+        trf_preload, stim, resp, sample_fs, tmin, tmax, regs, k=3, seed=7, verbose=False
+    )
+    metric_no_preload, best_no_preload = nested_crossval(
+        trf_no_preload,
+        stim,
+        resp,
+        sample_fs,
+        tmin,
+        tmax,
+        regs,
+        k=3,
+        seed=7,
+        verbose=False,
+    )
+    np.testing.assert_almost_equal(metric_preload, metric_no_preload, decimal=10)
+    assert best_preload == best_no_preload
+
+
 def test_permutation():
     tmin, tmax = np.random.uniform(-0.1, 0.05), np.random.uniform(0.1, 0.4)
     n_permute = np.random.randint(2, 5)
