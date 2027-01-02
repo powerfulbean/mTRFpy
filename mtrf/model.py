@@ -164,8 +164,9 @@ class TRF:
         Optimize the regularization parameter.
 
         For each value in `regularization`, a model is trained and validated using
-        k-fold cross validation. Then the best regularization value (i.e. the one
-        that results in the highest mean metric value is chosen to train the final model.
+        k-fold cross validation. The prediction metric is averaged over held-out
+        trials with equal trial weights, even when folds differ in size. Then the
+        regularization value with the highest mean metric is used to train the final model.
 
         Compute a linear mapping between stimulus and response, or vice versa, using
         regularized regression. This method can compare multiple values for the

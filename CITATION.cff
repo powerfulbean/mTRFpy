@@ -9,6 +9,10 @@ authors:
 - family-names: Lalor
   given-names: Edmund C.
   orcid: "https://orcid.org/0000-0002-2498-6631"
+- family-names: Bedraoui
+  given-names: Anas
+  orcid: "https://orcid.org/0000-0003-4069-5575"
+  affiliation: "The University of Texas Rio Grande Valley"
 contact:
 - family-names: Bialas
   given-names: Ole
