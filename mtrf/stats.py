@@ -84,9 +84,10 @@ def crossval(
     """
     Test model metric using k-fold cross-validation.
 
-    Input data is randomly shuffled and separated into k parts of with approximately
-    the same number of trials. The first k-1 parts are used for training and the kth
-    part for testing the model.
+    Input data is randomly shuffled and separated into k parts with approximately
+    the same number of trials. Each part is held out once for testing while the
+    remaining k-1 parts are used for training. The metric is averaged over held-out
+    trials, so each trial has equal weight even when the folds differ in size.
 
     Parameters
     ----------
@@ -339,10 +340,11 @@ def _crossval(
     random.shuffle(splits)
     splits = xp.array_split(splits, k)
 
-    if average is True:
-        metric = xp.zeros(k, dtype=x[0].dtype)
-    else:
+    if average is False:
         metric = xp.zeros((k, y[0].shape[-1]), dtype=x[0].dtype)
+    else:
+        # Both averaging all features and selecting a subset return a scalar.
+        metric = xp.zeros(k, dtype=x[0].dtype)
 
     for isplit in _progressbar(range(len(splits)), "Cross-validating", verbose=verbose):
         idx_val = splits[isplit]
@@ -372,7 +374,19 @@ def _crossval(
         else:
             _, metric_test = trf.predict(y_test, x_test, None, average)
         metric[isplit] = metric_test
-    return metric.mean(axis=0)
+
+    # predict() already averages the metric over the trials in each fold.
+    # Weighting those means by fold size is equivalent to collecting every
+    # held-out trial's score and averaging once, without another prediction
+    # or a larger score array. Preserve the existing reduction for equal folds.
+    if n_trials % k == 0:
+        return metric.mean(axis=0)
+    weights = xp.asarray(
+        [len(split) / n_trials for split in splits], dtype=metric.dtype
+    )
+    if average is False:
+        weights = weights[:, None]
+    return xp.sum(metric * weights, axis=0)
 
 
 def permutation_distribution(
